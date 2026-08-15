@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DropVideo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080808;color:#f5f5f5;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1050px,calc(100% - 32px));margin:auto;padding:56px 0}
+header{text-align:center;margin-bottom:40px}.brand{display:inline-flex;align-items:center;gap:10px;font-size:25px;font-weight:800;margin-bottom:14px}.brand i{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#fff;color:#000;font-style:normal}
+h1{font-size:clamp(38px,6vw,60px);letter-spacing:-3px;line-height:1;margin:0 0 14px}.sub{color:#888}
+.box{display:flex;gap:8px;padding:8px;border:1px solid #292929;background:#101010;border-radius:21px;box-shadow:0 20px 70px #0008}
+input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;padding:17px;font-size:16px}.go{border:0;border-radius:14px;background:#fff;color:#000;font-weight:800;padding:0 28px}.go:disabled{opacity:.5}
+.tags{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:20px 0 45px}.tag{font-size:12px;color:#aaa;border:1px solid #252525;padding:7px 12px;border-radius:999px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.head h2{font-size:16px}.clear{border:0;background:none;color:#777;font-size:12px}.clear:hover{color:#f66}
+.list{display:grid;gap:10px}.empty{border:1px dashed #292929;border-radius:16px;padding:42px;text-align:center;color:#666}.empty b{display:block;font-size:28px;margin-bottom:8px}
+.item{display:flex;align-items:center;gap:14px;padding:13px;border:1px solid #292929;background:#111;border-radius:17px}.thumb{width:106px;height:67px;flex:0 0 auto;border-radius:11px;background:#1c1c1c;display:grid;place-items:center;color:#666;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0}.plat{font-size:10px;color:#999;letter-spacing:.8px;text-transform:uppercase}.title{font-size:13px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{font-size:11px;color:#777;margin-top:6px}
+.actions{display:flex;gap:7px}.action{border:1px solid #2b2b2b;background:#191919;color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;cursor:pointer}.action:hover{background:#242424}
+.note{text-align:center;color:#5f5f5f;font-size:11px;line-height:1.6;margin:28px auto 0;max-width:760px}footer{text-align:center;color:#3f3f3f;font-size:11px;margin-top:45px}
+@media(max-width:650px){.wrap{padding-top:34px}.box{flex-direction:column}.go{height:50px}.item{align-items:flex-start}.thumb{width:80px;height:55px}.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header><div class="brand"><i>↓</i>DropVideo</div><h1>Download your video.</h1><div class="sub">Paste a link and keep your queue temporary.</div></header>
+<section class="box"><input id="url" type="url" autocomplete="off" placeholder="Paste TikTok, YouTube, Instagram, X URL..."><button class="go" id="go">Download</button></section>
+<div class="tags"><span class="tag">TikTok</span><span class="tag">YouTube</span><span class="tag">Instagram</span><span class="tag">X</span></div>
+<section><div class="head"><h2>Temporary downloads</h2><button class="clear" id="clear">Clear all</button></div><div class="list" id="list"><div class="empty"><b>↓</b>Belum ada download.</div></div></section>
+<div class="note">Tidak menyimpan video di Render. Server hanya meminta direct media URL; file diarahkan langsung ke browser. Queue hanya berada di RAM halaman.</div>
+<footer>DropVideo • Render</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), input=$("#url"), go=$("#go"), list=$("#list"), clear=$("#clear");
+let queue=[];
+function platform(u){u=u.toLowerCase();if(u.includes("tiktok.com"))return"TikTok";if(u.includes("youtube.com")||u.includes("youtu.be"))return"YouTube";if(u.includes("instagram.com")||u.includes("instagr.am"))return"Instagram";if(u.includes("twitter.com")||u.includes("x.com"))return"X";return"Unknown"}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function render(){if(!queue.length){list.innerHTML='<div class="empty"><b>↓</b>Belum ada download.</div>';return}
+list.innerHTML=queue.map((x,i)=>`<article class="item"><div class="thumb">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:"▶"}</div><div class="info"><div class="plat">${esc(x.platform)}</div><div class="title">${esc(x.title)}</div><div class="status">${esc(x.status)}</div></div><div class="actions">${x.download?`<button class="action" data-dl="${i}">Download</button>`:""}<button class="action" data-rm="${i}">Remove</button></div></article>`).join("");
+list.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{const x=queue[+b.dataset.dl];if(!x?.download)return;window.location.assign("/download?url="+encodeURIComponent(x.url))});
+list.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{queue.splice(+b.dataset.rm,1);render()})}
+async function start(){const u=input.value.trim();if(!u)return alert("Masukkan URL dulu.");try{new URL(u)}catch{return alert("URL tidak valid.")}const p=platform(u);if(p==="Unknown")return alert("Platform belum didukung.");
+const item={url:u,platform:p,title:"Memproses…",status:"Mengambil media…",download:"",thumb:""};queue.unshift(item);render();input.value="";go.disabled=true;go.textContent="Processing…";
+try{const r=await fetch("/api/resolve?url="+encodeURIComponent(u),{cache:"no-store"});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"Gagal memproses.");item.title=d.mediaInfo?.title||"Video siap";item.thumb=d.mediaInfo?.thumbnail||"";item.download=d.mediaInfo?.videoUrl||"";item.status=item.download?"Ready — klik Download":"Tidak ada direct video URL."}catch(e){item.title="Gagal";item.status=e.message||"Request gagal."}finally{go.disabled=false;go.textContent="Download";render()}}
+go.onclick=start;input.onkeydown=e=>{if(e.key==="Enter")start()};clear.onclick=()=>{queue=[];render()};render();
+</script>
+</body>
+</html>
